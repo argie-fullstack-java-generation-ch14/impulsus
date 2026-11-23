@@ -3,7 +3,7 @@
 > *"Minima decisiones, magna incrementa."*
 > *(Pequeñas decisiones, grandes avances).*
 
-**Impulsus** es un planificador de tareas minimalista desarrollado con JavaScript, HTML5 y CSS3. Este proyecto está profundamente inspirado en la filosofía de uno de mis libros favoritos, **"El Efecto Compuesto" (*The Compound Effect*) de Darren Hardy**, diseñado bajo la premisa de que las metas extraordinarias no se alcanzan con cambios drásticos de la noche a la mañana, sino mediante la acumulación constante y silenciosa de pequeñas acciones diarias.
+**Impulsus** es un planificador de tareas minimalista desarrollado con JavaScript, HTML5 y CSS3. Este proyecto está inspirado en la filosofía de uno de mis libros favoritos, **"El Efecto Compuesto" (*The Compound Effect*) de Darren Hardy**, diseñado bajo la premisa de que las metas extraordinarias no se alcanzan con cambios drásticos de la noche a la mañana, sino mediante la acumulación constante y silenciosa de pequeñas acciones diarias.
 
 ![Libro El Efecto Compuesto de Darren Hardy](./src/assets/img/compound-effect.png "Libro El Efecto Compuesto de Darren Hardy")
 
@@ -13,9 +13,9 @@
 
 El nombre **Impulsus** proviene del latín (*empuje, estímulo, fuerza en movimiento*).Su propósito es visibilizar cada paso y tarea pequeña, permitiendo llevarla a la acción de forma inmediata y sin distracciones, mantener el control del progreso y transformar cada avance completado en un catalizador de inercia positiva.
 
-Esta visión toma forma a partir de la filosofía de uno de mis libros favoritos: *El Efecto Compuesto*. Partiendo de su premisa central, los resultados a largo plazo son el producto directo de una ecuación silenciosa donde las micro-decisiones cotidianas —aunque parezcan imperceptibles al principio, justo en el punto donde la mayoría abandona— generan con constancia una curva de crecimiento exponencial.
+Esta visión toma forma a partir de la premisa central del libro *El Efecto Compuesto*, que propone que los resultados a largo plazo son el producto directo de una ecuación silenciosa donde las micro-decisiones cotidianas —aunque parezcan imperceptibles al principio, justo en el punto donde la mayoría abandona— generan con constancia una curva de crecimiento exponencial.
 
-A partir de esta idea, la experiencia y el diseño de **Impulsus** se sostienen sobre **cuatro pilares fundamentales**:
+Partiendo de esta idea, la experiencia y el diseño de **Impulsus** se sostienen sobre **cuatro pilares fundamentales**:
 
 1. **La fórmula fundamental del éxito:** Tus resultados a largo plazo responden directamente a la ecuación *Elecciones + Comportamiento + Hábitos + Tiempo = Resultados*. No son los eventos aislados los que definen tu camino, sino las pequeñas decisiones que sostienes todos los días.
 2. **El interés compuesto aplicado a los hábitos:** Al igual que el capital en una cuenta de ahorros, las acciones diarias generan un rendimiento acumulativo con el tiempo. Cada pequeña casilla que marcas en Impulsus representa un interés ganado a tu favor que, a mediano y largo plazo, transforma tu progreso.
@@ -38,7 +38,7 @@ A partir de esta idea, la experiencia y el diseño de **Impulsus** se sostienen 
 
 Bajo la premisa del *Efecto Compuesto*, cada pequeña decisión construye un resultado en un área específica de tu vida. **Impulsus** clasifica tus tareas en **8 categorías clave** para que identifiques de un vistazo en qué dimensión personal estás generando inercia y dónde estás invirtiendo tu energía diaria:
 
-- 🌱 **Hábitos y Mentalidad:** Rutinas ancla y entrenamiento mental diario que construyen disciplina a través de pequeñas acciones constantes.
+- 🌱 **Hábitos y Mentalidades:** Rutinas ancla y entrenamiento mental diario que construyen disciplina a través de pequeñas acciones constantes.
 - 👔 **Propósito y Carrera:** Objetivos profesionales, estudio técnico profundo, bootcamps y desarrollo de habilidades clave.
 - 🏋️ **Vitalidad y Cuerpo:** Entrenamiento físico, ejercicio diario, deportes, artes marciales y cuidado activo de la salud corporal.
 - 🪧 **Hitos de Vida:** Metas trascendentales y de largo aliento que marcan un antes y un después personal.
