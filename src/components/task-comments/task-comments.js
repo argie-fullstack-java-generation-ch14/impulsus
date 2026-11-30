@@ -134,8 +134,13 @@
     }
 
     const comments = Array.isArray(task.comments) ? task.comments : [];
-    list.innerHTML = comments.length
-      ? comments.map(commentItemTemplate).join("")
+    const orderedComments = [...comments].sort((a, b) => {
+      const dateA = new Date(a.updatedAt || a.createdAt).getTime();
+      const dateB = new Date(b.updatedAt || b.createdAt).getTime();
+      return dateB - dateA;
+    });
+    list.innerHTML = orderedComments.length
+      ? orderedComments.map(commentItemTemplate).join("")
       : emptyStateTemplate("Aún no hay comentarios. ¡Sé el primero en comentar!");
   }
 
