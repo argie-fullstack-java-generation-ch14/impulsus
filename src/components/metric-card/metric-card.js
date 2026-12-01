@@ -1,29 +1,21 @@
+let metricsByStatus = {};
+
+async function refreshMetrics() {
+  try {
+    const metrics = await api.getMetrics();
+    metricsByStatus = metrics?.byStatus || {};
+  } catch (error) {
+    console.error("No se pudieron cargar las métricas desde el backend", error);
+  }
+  renderMetricCards();
+}
+
 function getMetricsData() {
-  const pendingCount =
-    typeof taskManager !== "undefined"
-      ? taskManager.getTasksWithStatus("pending").length
-      : 0;
-
-  const inProgressCount =
-    typeof taskManager !== "undefined"
-      ? taskManager.getTasksWithStatus("in-progress").length
-      : 0;
-
-  const inReviewCount =
-    typeof taskManager !== "undefined"
-      ? taskManager.getTasksWithStatus("in-review").length
-      : 0;
-
-  const completedCount =
-    typeof taskManager !== "undefined"
-      ? taskManager.getTasksWithStatus("done").length
-      : 0;
-
   return [
-    { icon: "fa-solid fa-chart-line", title: "To Do", value: pendingCount },
-    { icon: "fa-solid fa-chart-line", title: "En Progreso", value: inProgressCount },
-    { icon: "fa-solid fa-chart-line", title: "En Revisión", value: inReviewCount },
-    { icon: "fa-solid fa-chart-line", title: "Completado", value: completedCount },
+    { icon: "fa-solid fa-chart-line", title: "To Do", value: metricsByStatus.pending || 0 },
+    { icon: "fa-solid fa-chart-line", title: "En Progreso", value: metricsByStatus["in-progress"] || 0 },
+    { icon: "fa-solid fa-chart-line", title: "En Revisión", value: metricsByStatus["in-review"] || 0 },
+    { icon: "fa-solid fa-chart-line", title: "Completado", value: metricsByStatus.done || 0 },
   ];
 }
 
@@ -56,5 +48,5 @@ if (!renderMetricCards()) {
 }
 
 if (typeof taskManager !== "undefined") {
-  taskManager.subscribe(renderMetricCards);
+  taskManager.subscribe(refreshMetrics);
 }

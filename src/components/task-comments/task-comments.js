@@ -146,18 +146,21 @@
 
   window.renderTaskComments = renderTaskComments;
 
-  function saveComment() {
+  async function saveComment() {
     const input = getInput();
     const text = input?.value.trim() || "";
     if (!text || activeTaskId == null) return;
 
-    if (editingCommentId) {
-      taskManager.updateComment(activeTaskId, editingCommentId, text);
-    } else {
-      taskManager.addComment(activeTaskId, text);
+    try {
+      if (editingCommentId) {
+        await taskManager.updateComment(activeTaskId, editingCommentId, text);
+      } else {
+        await taskManager.addComment(activeTaskId, text);
+      }
+      resetComposer();
+    } catch (error) {
+      reportApiError(error);
     }
-
-    resetComposer();
   }
 
   document.addEventListener("input", (event) => {
@@ -200,7 +203,7 @@
       if (!commentId || activeTaskId == null) return;
 
       if (actionBtn.dataset.commentAction === "delete") {
-        taskManager.deleteComment(activeTaskId, commentId);
+        taskManager.deleteComment(activeTaskId, commentId).catch(reportApiError);
         return;
       }
 
