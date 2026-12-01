@@ -1,31 +1,52 @@
-const STORAGE_KEY = "impulsus.tasks";
+function toTaskModel(task) {
+  return {
+    id: task.id,
+    title: task.title,
+    description: task.description,
+    assignee: task.assignee || null,
+    dueDate: task.dueDate || null,
+    status: task.status,
+    category: task.category || null,
+    tags: Array.isArray(task.tags) ? task.tags : [],
+    comments: Array.isArray(task.comments) ? task.comments : [],
+    createdAt: task.createdAt || null,
+    updatedAt: task.updatedAt || null,
+  };
+}
+
+function toTaskRequest(task) {
+  return {
+    title: task.title,
+    description: task.description,
+    userId: task.assignee?.id ?? null,
+    dueDate: task.dueDate || null,
+    status: task.status,
+    category: task.category || null,
+    tags: Array.isArray(task.tags) ? task.tags : [],
+  };
+}
 
 class TaskManager {
 
   constructor() {
     this.listeners = new Set();
-    this.taskList = this.loadFromStorage();
-    this.idTask = this.taskList.reduce((max, task) => Math.max(max, Number(task.id) || 0), 0);
+    this.taskList = [];
+    this.idTask = 0;
   }
 
-  loadFromStorage() {
+  async load() {
     try {
-      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      if (!Array.isArray(stored)) return [];
-      return stored.map((task) =>
-        Array.isArray(task?.comments) ? task : { ...task, comments: [] }
+      const tasks = await api.listTasks();
+      this.taskList = tasks.map(toTaskModel);
+      this.idTask = this.taskList.reduce(
+        (max, task) => Math.max(max, Number(task.id) || 0),
+        0
       );
-    } catch {
-      return [];
+    } catch (error) {
+      console.error("No se pudieron cargar las tareas", error);
     }
-  }
-
-  saveToStorage() {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.taskList));
-    } catch {
-      console.error("No se pudieron guardar las tareas en localStorage");
-    }
+    this.notify();
+    return this.taskList;
   }
 
   getAllTasks() {
@@ -40,79 +61,57 @@ class TaskManager {
     return this.taskList.find(task => String(task.id) === String(taskId)) || null;
   }
 
-  addTask(task) {
-    this.idTask += 1;
-    task.id = this.idTask;
-    this.taskList.push(task);
-    this.saveToStorage();
+  async addTask(task) {
+    const created = toTaskModel(await api.createTask(toTaskRequest(task)));
+    this.taskList.push(created);
+    this.idTask = Math.max(this.idTask, Number(created.id) || 0);
     this.notify();
-    return task;
+    return created;
   }
 
-  deleteTask(taskId) {
+  async deleteTask(taskId) {
+    await api.deleteTask(taskId);
     this.taskList = this.taskList.filter(task => String(task.id) !== String(taskId));
-    this.saveToStorage();
     this.notify();
   }
 
-  updateTask(taskId, newTask) {
-    let task = this.taskList.findIndex(task => String(task.id) === String(taskId));
-    if (task === -1) return;
-    newTask.id = this.taskList[task].id;
-    this.taskList[task] = newTask;
-    this.saveToStorage();
+  async updateTask(taskId, newTask) {
+    const updated = toTaskModel(await api.updateTask(taskId, toTaskRequest(newTask)));
+    const index = this.taskList.findIndex(task => String(task.id) === String(taskId));
+    if (index >= 0) {
+      this.taskList[index] = updated;
+    } else {
+      this.taskList.push(updated);
+    }
     this.notify();
+    return updated;
   }
 
-  addComment(taskId, text) {
-    const task = this.getTaskById(taskId);
-    if (!task) return null;
-
-    const comments = Array.isArray(task.comments) ? task.comments : [];
-    const author =
-      typeof user !== "undefined" && user
-        ? { name: user.name, src: user.src }
-        : { name: "Usuario", src: "" };
-
-    const comment = {
-      id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-      text,
-      author,
-      createdAt: new Date().toISOString(),
-    };
-
-    this.updateTask(task.id, { ...task, comments: [...comments, comment] });
-    return comment;
+  async addComment(taskId, text) {
+    await api.addComment(taskId, text);
+    return this.refreshTask(taskId);
   }
 
-  updateComment(taskId, commentId, text) {
-    const task = this.getTaskById(taskId);
-    if (!task) return null;
-
-    const comments = Array.isArray(task.comments) ? task.comments : [];
-    let updatedComment = null;
-
-    const nextComments = comments.map((comment) => {
-      if (comment.id !== commentId) return comment;
-      updatedComment = { ...comment, text, updatedAt: new Date().toISOString() };
-      return updatedComment;
-    });
-
-    if (!updatedComment) return null;
-
-    this.updateTask(task.id, { ...task, comments: nextComments });
-    return updatedComment;
+  async updateComment(taskId, commentId, text) {
+    await api.updateComment(taskId, commentId, text);
+    return this.refreshTask(taskId);
   }
 
-  deleteComment(taskId, commentId) {
-    const task = this.getTaskById(taskId);
-    if (!task) return;
+  async deleteComment(taskId, commentId) {
+    await api.deleteComment(taskId, commentId);
+    return this.refreshTask(taskId);
+  }
 
-    const comments = Array.isArray(task.comments) ? task.comments : [];
-    this.updateTask(task.id, {
-      ...task,
-      comments: comments.filter((comment) => comment.id !== commentId),
-    });
+  async refreshTask(taskId) {
+    const updated = toTaskModel(await api.getTask(taskId));
+    const index = this.taskList.findIndex(task => String(task.id) === String(taskId));
+    if (index >= 0) {
+      this.taskList[index] = updated;
+    } else {
+      this.taskList.push(updated);
+    }
+    this.notify();
+    return updated;
   }
 
   subscribe(listener) {
