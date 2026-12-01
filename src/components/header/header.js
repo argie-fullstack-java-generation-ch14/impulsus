@@ -13,6 +13,8 @@ if (!renderHeaderAvatar()) {
   observer.observe(document.body, { childList: true, subtree: true });
 }
 
+window.addEventListener("impulsus:users-loaded", renderHeaderAvatar);
+
 document.addEventListener("click", (event) => {
   const searchBox = document.getElementById("searchBox");
   if (!searchBox) return;
