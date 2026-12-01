@@ -28,7 +28,7 @@ Partiendo de esta idea, la experiencia y el diseño de **Impulsus** se sostienen
 
 - 🎯 **Gestión de Tareas Eficiente:** Crea, edita, organiza y elimina tareas de forma rápida y sencilla.
 - ⚡ **Efecto Inercia:** Retroalimentación visual interactiva al completar tareas para reforzar la sensación de progreso.
-- 💾 **Persistencia de Datos:** Guarda tus tareas e historial automáticamente en el navegador utilizando `localStorage`.
+- 💾 **Persistencia de Datos:** Las tareas se guardan y consultan desde el backend Spring Boot (`impulsus-backend`) a través de una API REST (`/api/tasks`), persistiendo en MySQL. `localStorage` ya no se usa como fuente de verdad para las tareas.
 - 🎨 **Diseño Minimalista & Responsive:** Interfaz limpia y enfocada, adaptable a dispositivos móviles y de escritorio.
 - 🌙 **Modo Enfoque:** Interfaz optimizada para evitar distracciones y mantener la atención en el siguiente paso.
 
@@ -55,7 +55,8 @@ Bajo la premisa del *Efecto Compuesto*, cada pequeña decisión construye un res
 
 - **HTML5:** Estructura semántica y accesible.
 - **CSS3:** Estilos personalizados, variables CSS, Flexbox/Grid y animaciones para la experiencia de usuario.
-- **JavaScript (ES6+):** Lógica de la aplicación, manipulación del DOM y gestión del almacenamiento local (`localStorage`).
+- **JavaScript (ES6+):** Lógica de la aplicación, manipulación del DOM y comunicación con el backend mediante `fetch` (API REST).
+- **Backend (Spring Boot 3.5, Java 21, MySQL):** API REST en `http://localhost:8080/api` que expone endpoints para tareas, usuarios, categorías, estados, métricas y comentarios. CORS habilitado para `http://127.0.0.1:5500`, `http://localhost:5500` y `http://localhost:3000`.
 
 ---
 
@@ -209,56 +210,117 @@ const taskManager = new TaskManager();
 window.taskManager = taskManager;
 ```
 
-Todos los componentes leen y mutan a través de esa instancia (`getTasksWithStatus`, `addTask`, `updateTask`, `addComment`...), y nadie fuera de `TaskManager` toca `localStorage`. La persistencia y el repintado quedan centralizados: cada mutación guarda y llama a `notify()` (ver **Arquitectura reactiva**, estrategia 1).
+Todos los componentes leen y mutan a través de esa instancia (`getTasksWithStatus`, `addTask`, `updateTask`, `addComment`...), y nadie fuera de `TaskManager` toca `localStorage`. Las mutaciones (`addTask`, `updateTask`, `deleteTask`, `addComment`, `updateComment`, `deleteComment`) son `async` y llaman al backend mediante el cliente HTTP en `src/js/api.js` (`fetch` a `http://localhost:8080/api`). Cada mutación exitosa termina llamando a `this.notify()` para repintar la UI (ver **Arquitectura reactiva**, estrategia 1).
 
-Esto también resuelve el orden de carga: `index.html:70-74` carga `users.js`, `task.js`, `taskManager.js`, `ui.js` y `app.js` antes que los componentes (`index.html:75-92`). Como la instancia es global y síncrona, ningún componente necesita un event bus ni esperar un evento para saber que el `taskManager` existe.
+Los getters (`getAllTasks`, `getTasksWithStatus`, `getTaskById`) siguen siendo síncronos y leen de la caché en memoria (`taskList`), cargada al arranque con `taskManager.load()` desde `GET /api/tasks`.
 
-### 5. localStorage como entrada no confiable
+### 5. Persistencia en el backend (sin `localStorage` para tareas)
 
-Las tareas viven en `localStorage` bajo la clave `impulsus.tasks` (`taskManager.js:1`), que es texto editable por cualquiera: el usuario, otra pestaña, una extensión. Tratarlo como fuente confiable rompería la app con un JSON corrupto.
+Las tareas ya no se persisten en `localStorage`. El cliente HTTP en `src/js/api.js` centraliza toda la comunicación con el backend mediante `fetch`:
 
-Por eso `loadFromStorage()` (`taskManager.js:11-21`) nunca usa el contenido tal cual:
+- Constante `API_BASE_URL = "http://localhost:8080/api"`.
+- Métodos: `listTasks`, `getTask`, `createTask`, `updateTask`, `deleteTask`, `listUsers`, `listCategories`, `listStatuses`, `getMetrics`, `addComment`, `updateComment`, `deleteComment`.
+- Función `reportApiError(error)` que imprime en consola y muestra `window.alert` con el mensaje en caso de error de conexión o respuesta HTTP 4xx/5xx.
 
-```js
-const stored = JSON.parse(localStorage.getItem(STORAGE_KEY)); // dentro de try/catch
-if (!Array.isArray(stored)) return [];                        // debe ser un array
-return stored.map((task) =>
-  Array.isArray(task?.comments) ? task : { ...task, comments: [] }
-);
-```
-
-Si el JSON está roto o tiene una forma inesperada, se devuelve una lista vacía y la app arranca normal. Además:
-
-- `idTask` se recalcula con `Math.max` sobre los ids cargados (`taskManager.js:8`), así los ids siguen siendo monotónicos aunque el storage se haya editado.
-- `saveToStorage()` (`taskManager.js:23-29`) también está protegido con `try/catch`, por si el almacenamiento está lleno o deshabilitado.
-
-> Límite honesto: se valida la forma (array, `comments` como arreglo) y la monotonía de los ids, no cada campo de negocio.
+Si `localStorage` se usa para otra finalidad distinta al almacenamiento de tareas, no se elimina.
 
 ---
 
 ## 🚀 Instalación y Uso Local
 
-No requiere dependencias ni gestores de paquetes. El proyecto es 100% estático, pero necesita un servidor local porque los componentes se cargan con `fetch` (no funciona abriendo el HTML con `file://`).
+El frontend es 100% estático (HTML/CSS/JS sin framework), pero necesita:
 
-1. Clona este repositorio:
-   ```bash
-   git clone https://github.com/argie-fullstack-java-generation-ch14/impulsus.git
-   ```
-2. Navega al directorio del proyecto:
-   ```bash
-   cd impulsus
-   ```
-3. Abre el proyecto en VS Code con la extensión **Live Server**
-   instalada, haz clic derecho sobre
-   `src/index.html` → **Open with Live Server**
-4. El tablero se abre en:
-   ```
-   http://127.0.0.1:5500/src/index.html
-   ```
+1. Un servidor local porque los componentes se cargan con `fetch` (no funciona abriendo el HTML con `file://`).
+2. El backend `impulsus-backend` desplegado y ejecutando en `http://localhost:8080` (con MySQL 8.0).
+
+### Opción A: Python 3 (puerto 5500)
+
+Desde `impulsus-frontend/src/`:
+
+```bash
+python3 -m http.server 5500 --bind 127.0.0.1
+```
+
+Abrir `http://127.0.0.1:5500/`.
+
+### Opción B: Node.js con `npx serv` (puerto 3000)
+
+Desde `impulsus-frontend/src/`:
+
+```bash
+npx serv -p 3000
+```
+
+Abrir `http://localhost:3000/`.
+
+> 💡 El backend permite CORS para los orígenes `http://127.0.0.1:5500`, `http://localhost:5500` y `http://localhost:3000`.
 
 > 💡 El prototipo original en Tailwind quedó guardado en `src/old-index.html`.
 
----
+## 🔗 Integración con el Backend (`impulsus-backend`)
+
+Esta sección describe cómo probar que el frontend se comunica correctamente con el backend Spring Boot a través de la API REST y CORS.
+
+### 1. Levantar MySQL
+
+El backend requiere MySQL 8.0. Puedes usar Docker, Podman o el contenedor del bootcamp:
+
+```bash
+# Opción A: Docker
+docker run -d --name impulsus-mysql \
+  -e MYSQL_ROOT_PASSWORD=gencol123 \
+  -e MYSQL_DATABASE=impulsus \
+  -e MYSQL_USER=root \
+  -e MYSQL_PASSWORD=gencol123 \
+  -p 3306:3306 \
+  mysql:8.0
+
+# Opción B: Podman (si ya existe el contenedor del bootcamp)
+podman start bc-generation-col
+```
+
+El backend ejecuta `schema.sql` y `data.sql` al arrancar: crea las tablas y el usuario semilla `Argie Rincon` (ADMIN).
+
+### 2. Levantar el backend
+
+Desde `impulsus-backend/`, asegúrate de que exista el archivo `.env` y ejecuta:
+
+```bash
+mvn spring-boot:run   # API en http://localhost:8080
+```
+
+Verifica que el backend responde:
+
+```bash
+curl http://localhost:8080/api/users
+```
+
+Debe devolver al menos el usuario semilla `Argie Rincon`.
+
+### 3. Levantar el frontend
+
+Usa la Opción A (Python, puerto 5500) o la Opción B (`npx serv`, puerto 3000) descritas arriba.
+
+### 4. Flujo de prueba end-to-end
+
+1. Abre el frontend en el navegador.
+2. Confirma que el sidebar/header muestra los usuarios cargados desde `/api/users`.
+3. Crea una tarea desde el formulario → debe guardarse en MySQL (`POST /api/tasks`).
+4. Cambia el estado de una tarea en el kanban → debe persistirse (`PUT /api/tasks/{id}`).
+5. Agrega/edita/elimina un comentario en una tarjeta → debe reflejarse (`POST/PUT/DELETE /api/tasks/{id}/comments`).
+6. Filtra el tablero por estado → los datos vienen del backend (`GET /api/tasks?status=...`).
+7. Revisa las métricas del dashboard → conteos desde `/api/metrics`.
+8. Elimina una tarea y consulta después → debe devolver 404 (`DELETE /api/tasks/{id}`).
+9. Crea una tarea, reinicia el backend y consulta `GET /api/tasks` → la tarea debe seguir ahí (persistencia en MySQL).
+
+### 5. Solución de problemas
+
+| Problema | Causa probable | Solución |
+|---|---|---|
+| Error de CORS | Origen no permitido en el backend | Agrega el origen del frontend a `allowedOrigins` en `WebConfig.java` y reinicia el backend |
+| "No se pudo conectar con el backend" | Backend no está corriendo | Ejecuta `mvn spring-boot:run` desde `impulsus-backend/` |
+| Tareas no se guardan | MySQL no está disponible | Verifica que MySQL esté en el puerto 3306 y el `.env` tenga credenciales correctas |
+| 404 al crear/editar tarea | Tarea inexistente | El backend devuelve 404 y el frontend muestra el alert con el error |
 
 ## 📈 Próximos Pasos (Roadmap)
 
