@@ -132,23 +132,29 @@ taskManager.subscribe(renderTaskCards);
 const assigneePicker = document.createElement("div");
 assigneePicker.className = "assignee-picker";
 assigneePicker.hidden = true;
-assigneePicker.innerHTML = `
-  <button type="button" class="assignee-picker__item assignee-picker__item--clear" data-user-index="-1">
-    <span class="assignee-picker__clear-avatar"></span>
-    <span>Sin asignar</span>
-  </button>
-  <div class="assignee-picker__divider" role="separator"></div>
-  ${team
-    .map(
-      (user, index) => `
-      <button type="button" class="assignee-picker__item" data-user-index="${index}">
-        <img src="${user.src}" alt="${user.name}" />
-        <span>${user.name}</span>
-      </button>`
-    )
-    .join("")}
-`;
 document.body.appendChild(assigneePicker);
+
+function renderAssigneePickerItems() {
+  assigneePicker.innerHTML = `
+    <button type="button" class="assignee-picker__item assignee-picker__item--clear" data-user-index="-1">
+      <span class="assignee-picker__clear-avatar"></span>
+      <span>Sin asignar</span>
+    </button>
+    <div class="assignee-picker__divider" role="separator"></div>
+    ${team
+      .map(
+        (member, index) => `
+        <button type="button" class="assignee-picker__item" data-user-index="${index}">
+          <img src="${member.src}" alt="${member.name}" />
+          <span>${member.name}</span>
+        </button>`
+      )
+      .join("")}
+  `;
+}
+
+renderAssigneePickerItems();
+window.addEventListener("impulsus:users-loaded", renderAssigneePickerItems);
 
 const statusPicker = document.createElement("div");
 statusPicker.className = "status-picker";
@@ -326,7 +332,7 @@ function openDueDatepicker(anchor, task) {
 $(dueDateInput).on("changeDate", (event) => {
   const task = taskManager.getTaskById(activeDueDateTaskId);
   if (task) {
-    taskManager.updateTask(task.id, { ...task, dueDate: event.format() });
+    taskManager.updateTask(task.id, { ...task, dueDate: event.format() }).catch(reportApiError);
   }
   closeAllPopups();
 });
@@ -334,7 +340,7 @@ $(dueDateInput).on("changeDate", (event) => {
 clearDateBtn.addEventListener("click", () => {
   const task = taskManager.getTaskById(activeDueDateTaskId);
   if (task) {
-    taskManager.updateTask(task.id, { ...task, dueDate: null });
+    taskManager.updateTask(task.id, { ...task, dueDate: null }).catch(reportApiError);
   }
   closeAllPopups();
 });
@@ -368,7 +374,7 @@ document.addEventListener("click", (event) => {
     if (task) {
       const userIndex = Number(pickerItem.dataset.userIndex);
       const assignee = userIndex >= 0 ? team[userIndex] || null : null;
-      taskManager.updateTask(task.id, { ...task, assignee });
+      taskManager.updateTask(task.id, { ...task, assignee }).catch(reportApiError);
     }
     closeAllPopups();
     return;
@@ -391,7 +397,7 @@ document.addEventListener("click", (event) => {
     if (task) {
       const newStatus = statusItem.dataset.status;
       if (newStatus && newStatus !== task.status) {
-        taskManager.updateTask(task.id, { ...task, status: newStatus });
+        taskManager.updateTask(task.id, { ...task, status: newStatus }).catch(reportApiError);
       }
     }
     closeAllPopups();
@@ -404,7 +410,7 @@ document.addEventListener("click", (event) => {
     if (task) {
       const newCategory = categoryItem.dataset.category || null;
       if (newCategory !== (task.category || null)) {
-        taskManager.updateTask(task.id, { ...task, category: newCategory });
+        taskManager.updateTask(task.id, { ...task, category: newCategory }).catch(reportApiError);
       }
     }
     closeAllPopups();
@@ -452,7 +458,7 @@ document.addEventListener("click", (event) => {
     } else if (action === "delete") {
       const task = taskManager.getTaskById(card?.dataset.taskId);
       if (task) {
-        taskManager.deleteTask(task.id);
+        taskManager.deleteTask(task.id).catch(reportApiError);
       }
     }
 

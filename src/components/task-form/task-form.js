@@ -111,6 +111,8 @@
     `;
   }
 
+  window.addEventListener("impulsus:users-loaded", buildAssigneeMenu);
+
   function buildCategoryMenu() {
     const modalEl = getModalEl();
     const menu = modalEl?.querySelector("#taskCategoryMenu");
@@ -238,9 +240,10 @@
 
     // paso 1 - task 3
     const form = modalEl.querySelector("#createTaskForm");
-    form?.addEventListener("submit", (event) => {
+    form?.addEventListener("submit", async (event) => {
       event.preventDefault();
 
+      const submitBtn = modalEl.querySelector("button[type='submit']");
       const title = modalEl.querySelector("#taskName")?.value.trim() || "";
       const description = modalEl.querySelector("#taskDescription")?.value.trim() || "";
       const status = modalEl.querySelector("#taskStatusToggle")?.dataset.status || defaultStatus;
@@ -255,33 +258,34 @@
         return;
       }
 
-      if (editingTaskId) {
-        const existingTask = taskManager.getAllTasks().find((t) => String(t.id) === String(editingTaskId));
-        const updatedTask = new Task(
-          Number(editingTaskId) || editingTaskId,
-          title,
-          description,
-          assignee,
-          dueDate,
-          status,
-          category
-        );
-        if (existingTask) {
-          updatedTask.tags = existingTask.tags || [];
-          updatedTask.comments = Array.isArray(existingTask.comments) ? existingTask.comments : [];
+      const existingTask = editingTaskId
+        ? taskManager.getTaskById(editingTaskId)
+        : null;
+      const payload = {
+        title,
+        description,
+        assignee,
+        dueDate,
+        status,
+        category,
+        tags: existingTask?.tags ?? [],
+      };
+
+      try {
+        if (submitBtn) submitBtn.disabled = true;
+
+        if (editingTaskId) {
+          await taskManager.updateTask(editingTaskId, payload);
+        } else {
+          await taskManager.addTask(payload);
         }
-        taskManager.updateTask(editingTaskId, updatedTask);
 
-        console.log("Tarea actualizada:", updatedTask.getTask ? updatedTask.getTask() : updatedTask);
-      } else {
-        const newTask = new Task(null, title, description, assignee, dueDate, status, category);
-        taskManager.addTask(newTask);
-
-        console.log("Nueva tarea:", newTask.getTask());
-        console.log("Total tareas:", taskManager.getAllTasks().length);
+        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+      } catch (error) {
+        reportApiError(error);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
-
-      bootstrap.Modal.getOrCreateInstance(modalEl).hide();
     });
 
 
