@@ -262,7 +262,6 @@ No requiere dependencias ni gestores de paquetes. El proyecto es 100% estático,
 
 ## 📈 Próximos Pasos (Roadmap)
 
-- [ ] Contador de racha (*Streak tracker*) para medir días consecutivos en movimiento.
 - [x] 🗂️ **Categorización por Áreas de Impacto:** Clasifica cada tarea en 8 dimensiones clave para visualizar rápidamente en qué área de tu vida estás acumulando progreso.
 - [ ] Selector de temas (Modo Claro / Modo Oscuro).
 - [ ] Exportación e importación de datos en formato JSON.
