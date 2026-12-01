@@ -47,7 +47,7 @@ Bajo la premisa del *Efecto Compuesto*, cada pequeña decisión construye un res
 - 🎁 **Deseos y Gustos:** Recompensas y compras no urgentes planificadas para disfrutar sin culpa.
 - ⚡ **Acción Transitoria:** Tareas puntuales, diligencias o imprevistos del día a día que se resuelven una vez y liberan espacio mental.
 
-![Categorías clave](./src/assets/img/categories.png "Categorías")
+![Categorías clave](./src/assets/img/categories-new.png "Categorías")
 
 ---
 
