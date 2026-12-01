@@ -268,18 +268,18 @@ El backend requiere MySQL 8.0. Puedes usar Docker, Podman o el contenedor del bo
 ```bash
 # Opción A: Docker
 docker run -d --name impulsus-mysql \
-  -e MYSQL_ROOT_PASSWORD=gencol123 \
-  -e MYSQL_DATABASE=impulsus \
-  -e MYSQL_USER=root \
-  -e MYSQL_PASSWORD=gencol123 \
+  -e MYSQL_ROOT_PASSWORD=${DB_ROOT_PASSWORD:-tu_password_root} \
+  -e MYSQL_DATABASE=${DB_NAME:-impulsus} \
+  -e MYSQL_USER=${DB_USER:-tu_usuario} \
+  -e MYSQL_PASSWORD=${DB_PASSWORD:-tu_password} \
   -p 3306:3306 \
   mysql:8.0
 
-# Opción B: Podman (si ya existe el contenedor del bootcamp)
-podman start bc-generation-col
+# Opción B: Podman (si ya existe un contenedor MySQL)
+podman start <nombre_de_tu_contenedor>
 ```
 
-El backend ejecuta `schema.sql` y `data.sql` al arrancar: crea las tablas y el usuario semilla `Argie Rincon` (ADMIN).
+El backend ejecuta `schema.sql` y `data.sql` al arrancar: crea las tablas y el usuario semilla `Argie Rincon` (ADMIN). Ajusta las credenciales en tu archivo `.env` antes de iniciar el backend; los valores de ejemplo arriba son solo ilustrativos.
 
 ### 2. Levantar el backend
 
